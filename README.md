@@ -83,6 +83,15 @@ Run [`scripts/find_missing_twitch.bat`](scripts/find_missing_twitch.bat) to revi
 games without a Twitch ID. Choose **Archipelago-only**, then **Apply & Save**,
 for games that do not have their own Twitch category.
 
+The script needs your own Twitch credentials. Put them in a `.env.local` file at
+the root (ignored by git), or in environment variables of the same names:
+
+```
+TWITCH_CLIENT_ID=
+TWITCH_CLIENT_SECRET=
+TWITCH_REFRESH_TOKEN=
+```
+
 This saves `"archipelagoOnly": true` on the game. Future runs skip its Twitch ID
 search without deleting the game or changing its other data. **Skip** remains
 temporary. Bulk accept/skip actions preserve Archipelago-only choices.
