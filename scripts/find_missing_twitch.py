@@ -25,11 +25,22 @@ ROOT_DIR = os.path.dirname(SCRIPT_DIR)
 GAMES_JSON_PATH = os.path.join(ROOT_DIR, "data", "games.json")
 
 # ---------------------------------------------------------------------------
-# Twitch credentials (same as fetch_twitch_games.py)
+# Twitch credentials: never in the code. Environment variables, or .env.local (ignored by git)
 # ---------------------------------------------------------------------------
-CLIENT_ID = "tmouo7p8oqhx6e6qa10m1wd0mhhcm3"
-CLIENT_SECRET = "sc5a9y8ncq64ihe2he5uwn8mw3e307"
-REFRESH_TOKEN = "9zh5zst9a9pon8uijo247tkwhbmrk4h2aof95ygh4roypfg5io"
+def read_credentials() -> dict[str, str]:
+    names = ("TWITCH_CLIENT_ID", "TWITCH_CLIENT_SECRET", "TWITCH_REFRESH_TOKEN")
+    values = {}
+    path = os.path.join(ROOT_DIR, ".env.local")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8-sig") as file:
+            for line in file:
+                name, separator, value = line.strip().partition("=")
+                if separator and name.strip() in names:
+                    values[name.strip()] = value.strip().strip("\"'")
+    for name in names:
+        if os.environ.get(name):
+            values[name] = os.environ[name]
+    return values
 
 # ---------------------------------------------------------------------------
 # Auto-install requests if missing
@@ -49,12 +60,16 @@ except ImportError:
 
 def get_access_token() -> str | None:
     url = "https://id.twitch.tv/oauth2/token"
+    credentials = read_credentials()
+    if len(credentials) < 3:
+        print("[Twitch] Credentials missing: see README.md")
+        return None
     try:
         r = _requests.post(url, data={
-            "client_id": CLIENT_ID,
-            "client_secret": CLIENT_SECRET,
+            "client_id": credentials["TWITCH_CLIENT_ID"],
+            "client_secret": credentials["TWITCH_CLIENT_SECRET"],
             "grant_type": "refresh_token",
-            "refresh_token": REFRESH_TOKEN,
+            "refresh_token": credentials["TWITCH_REFRESH_TOKEN"],
         }, timeout=10)
         r.raise_for_status()
         token = r.json().get("access_token")
@@ -68,7 +83,7 @@ def get_access_token() -> str | None:
 
 def search_twitch_game(name: str, token: str) -> list[dict]:
     """Returns up to 5 Twitch game candidates for the given name."""
-    headers = {"Client-ID": CLIENT_ID, "Authorization": f"Bearer {token}"}
+    headers = {"Client-ID": read_credentials().get("TWITCH_CLIENT_ID", ""), "Authorization": f"Bearer {token}"}
     results = []
 
     # 1. Exact name
